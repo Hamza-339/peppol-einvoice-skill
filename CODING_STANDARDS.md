@@ -12,9 +12,9 @@ Read during review. These are the project's correctness invariants that no linte
 
 **Finding ID namespaces** (ADR-0005) — Local Check findings carry a `LOCAL-*` ID; official findings carry the engine's real Rule ID (`BR-*`, `PEPPOL-EN16931-R*`). Rule IDs are never invented or reshaped, and `LOCAL-*` must stay visibly distinct from them. Every finding always carries its ID — mapped to a plain-English fix or falling back to the raw message.
 
-## Mechanical enforcement (planned)
+## Mechanical enforcement (planned — tracked in #11)
 
-Two invariants above can become deterministic checks once ticket #4 lands the lint/type toolchain — build them then and drop the matching review burden here:
+The lint/type toolchain now exists (landed in #4), so two invariants above are slated to become deterministic checks, tracked in issue #11. Until that lands, reviewers still enforce them by reading the diff. When #11 closes, delete the matching lines here:
 
 - **Money is integer cents** → a branded `Cents` type so a plain `number` (and any float) is rejected by `tsc`.
 - **Local-only validation** → a lint rule banning external-host fetch/HTTP in the validation path.
