@@ -1,0 +1,9 @@
+# Normalize line endings: LF in the repo everywhere, so the Windows dev machine
+# and the Linux CI runner agree. Prevents the "LF will be replaced by CRLF" churn.
+* text=auto eol=lf
+
+# Keep lockfiles and binaries from being touched by text normalization.
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
