@@ -1,0 +1,3 @@
+# Represent money as integer cents, not floats or decimal strings
+
+All monetary amounts in this skill's JSON input and internal calculations are integers in the minor currency unit (cents), not floating-point numbers or decimal strings. EN 16931 business rules include strict arithmetic checks (line extensions, tax totals, payable amounts must reconcile exactly), and floating-point rounding error is a common, hard-to-diagnose cause of validator failures. Integer cents make the arithmetic exact and the failure mode (a wrong integer) obvious, at the cost of callers needing to convert to/from their own currency representation at the boundary.
