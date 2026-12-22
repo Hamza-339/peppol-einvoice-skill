@@ -200,5 +200,31 @@ describe("validate (Local Checks, Docker-free)", () => {
       expect(report.verdict).toBe("FAIL");
       expect(report.findings.map((f) => f.id)).toContain("LOCAL-MISSING-INVOICE-NUMBER");
     });
+
+    it("attaches the curated fix (ADR-0005) to an official finding whose Rule ID is in the catalogue", async () => {
+      const xml = build(minimalInvoice());
+      const officialValidate = (): OfficialValidationResult => ({
+        ran: true,
+        findings: [{ id: "BR-CO-16", status: "fail", message: "amount due is wrong" }],
+      });
+
+      const report = await validate(xml, { officialValidate });
+
+      const finding = report.findings.find((f) => f.id === "BR-CO-16");
+      expect(finding?.fix).toBeDefined();
+    });
+
+    it("leaves an official finding without a catalogue entry without a fix", async () => {
+      const xml = build(minimalInvoice());
+      const officialValidate = (): OfficialValidationResult => ({
+        ran: true,
+        findings: [{ id: "BR-CO-25", status: "fail", message: "some uncatalogued rule failed" }],
+      });
+
+      const report = await validate(xml, { officialValidate });
+
+      const finding = report.findings.find((f) => f.id === "BR-CO-25");
+      expect(finding?.fix).toBeUndefined();
+    });
   });
 });

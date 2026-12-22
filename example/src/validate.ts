@@ -1,4 +1,5 @@
 import { runLocalChecks } from "./localChecks";
+import { applyCuratedFixes } from "./ruleFixes";
 import type { ValidateDeps, ValidationReport } from "./report";
 
 /**
@@ -16,7 +17,9 @@ export async function validate(xml: string, deps: ValidateDeps = {}): Promise<Va
     ? await deps.officialValidate(xml)
     : { ran: false, findings: [] };
 
-  const findings = [...localFindings, ...official.findings];
+  // Curated fixes (ADR-0005) only apply to real official Rule IDs; Local
+  // Checks already carry a clear message from the source.
+  const findings = [...localFindings, ...applyCuratedFixes(official.findings)];
 
   const verdict =
     localFindings.length > 0 || official.findings.length > 0
