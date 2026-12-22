@@ -1,16 +1,25 @@
-import type { InvoiceInput, Party } from "./schema";
+import type { CreditNoteInput, InvoiceInput, Party } from "./schema";
 import type { ComputedTotals } from "./totals";
 import { centsToAmount } from "./money";
 import { leaf, node, renderDocument, type XmlElement } from "./xml";
 
 /**
- * Serializes the canonical model into a Peppol BIS Billing 3.0 UBL 2.1 Invoice.
- * This module is the single place the canonical fields map onto EN 16931 Business
- * Terms; the BT for each element is noted inline.
+ * Serializes the canonical model into a Peppol BIS Billing 3.0 UBL 2.1
+ * Invoice or Credit Note (#7). This module is the single place the canonical
+ * fields map onto EN 16931 Business Terms; the BT for each element is noted
+ * inline. The two document types share the same CustomizationID/ProfileID,
+ * party structure, tax total, and monetary total — only the document root
+ * (namespace + type code) and the line element's tag names differ.
  */
 
-const NS = {
+const INVOICE_NS = {
   xmlns: "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
+  "xmlns:cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
+  "xmlns:cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
+};
+
+const CREDIT_NOTE_NS = {
+  xmlns: "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2",
   "xmlns:cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
   "xmlns:cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
 };
@@ -19,6 +28,7 @@ const CUSTOMIZATION_ID =
   "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
 const PROFILE_ID = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
 const INVOICE_TYPE_CODE = "380"; // commercial invoice (BT-3)
+const CREDIT_NOTE_TYPE_CODE = "381"; // credit note (BT-3)
 const VAT_SCHEME = "VAT";
 
 /** A UBL amount element: integer cents rendered as a decimal with a currency attribute. */
@@ -88,11 +98,21 @@ function monetaryTotal(totals: ComputedTotals, currency: string): XmlElement {
   ]);
 }
 
-function invoiceLines(totals: ComputedTotals, currency: string): XmlElement[] {
+/**
+ * Line elements for either document type: an Invoice's `cac:InvoiceLine`
+ * carries `cbc:InvoicedQuantity`, a Credit Note's `cac:CreditNoteLine`
+ * carries `cbc:CreditedQuantity` — otherwise byte-for-byte the same shape.
+ */
+function documentLines(
+  totals: ComputedTotals,
+  currency: string,
+  lineElementName: string,
+  quantityElementName: string,
+): XmlElement[] {
   return totals.lines.map((line) =>
-    node("cac:InvoiceLine", [
+    node(lineElementName, [
       leaf("cbc:ID", line.id),
-      leaf("cbc:InvoicedQuantity", String(line.quantity), { unitCode: line.unitCode }),
+      leaf(quantityElementName, String(line.quantity), { unitCode: line.unitCode }),
       amountLeaf("cbc:LineExtensionAmount", line.lineExtensionCents, currency),
       node("cac:Item", [
         leaf("cbc:Name", line.name),
@@ -125,9 +145,32 @@ export function serializeInvoice(input: InvoiceInput, totals: ComputedTotals): s
       node("cac:AccountingCustomerParty", [partyElement(input.buyer)]),
       taxTotal(totals, currency),
       monetaryTotal(totals, currency),
-      ...invoiceLines(totals, currency),
+      ...documentLines(totals, currency, "cac:InvoiceLine", "cbc:InvoicedQuantity"),
     ],
-    NS,
+    INVOICE_NS,
+  );
+
+  return renderDocument(root);
+}
+
+export function serializeCreditNote(input: CreditNoteInput, totals: ComputedTotals): string {
+  const currency = input.currency;
+  const root = node(
+    "CreditNote",
+    [
+      leaf("cbc:CustomizationID", CUSTOMIZATION_ID),
+      leaf("cbc:ProfileID", PROFILE_ID),
+      leaf("cbc:ID", input.creditNoteNumber),
+      leaf("cbc:IssueDate", input.issueDate),
+      leaf("cbc:CreditNoteTypeCode", CREDIT_NOTE_TYPE_CODE),
+      leaf("cbc:DocumentCurrencyCode", currency),
+      node("cac:AccountingSupplierParty", [partyElement(input.seller)]),
+      node("cac:AccountingCustomerParty", [partyElement(input.buyer)]),
+      taxTotal(totals, currency),
+      monetaryTotal(totals, currency),
+      ...documentLines(totals, currency, "cac:CreditNoteLine", "cbc:CreditedQuantity"),
+    ],
+    CREDIT_NOTE_NS,
   );
 
   return renderDocument(root);

@@ -1,6 +1,7 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import type { Finding } from "./report";
 import { amountToCents } from "./money";
+import { asArray, asRecord, textOf } from "./xmlRead";
 
 /**
  * Local Checks (ADR-0003): fast, Docker-free checks that always run first —
@@ -8,10 +9,19 @@ import { amountToCents } from "./money";
  * format sanity. Deliberately narrow: never reimplements the official
  * Schematron rules. Operates on the XML text directly (not on the canonical
  * JSON `build` was given), since the ticket's own `build` step is meant to let
- * a caller hand-edit the XML before validating.
+ * a caller hand-edit the XML before validating. Runs identically for an
+ * Invoice or a Credit Note (#7) — the two document types share every
+ * structural and arithmetic rule Local Checks cover; only the document root
+ * element and the line element's tag name differ.
  */
 
 const ALLOWED_VAT_CATEGORIES = new Set(["S", "Z", "E", "AE", "K", "G", "O", "L", "M"]);
+
+/** The UBL document root element name, keyed to the line element it contains. */
+const LINE_ELEMENT_BY_ROOT: Record<string, string> = {
+  Invoice: "cac:InvoiceLine",
+  CreditNote: "cac:CreditNoteLine",
+};
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -22,33 +32,8 @@ const parser = new XMLParser({
   parseAttributeValue: false,
 });
 
-/** fast-xml-parser returns a single object (not an array) when an element occurs once. */
-function asArray<T>(value: T | T[] | undefined): T[] {
-  if (value === undefined) return [];
-  return Array.isArray(value) ? value : [value];
-}
-
 function fail(id: string, message: string): Finding {
   return { id, status: "fail", message };
-}
-
-/**
- * Read an element's text content. fast-xml-parser represents a leaf with no
- * attributes as a plain string, but a leaf WITH attributes (every UBL amount,
- * which always carries `currencyID`) as `{ "@_attr": ..., "#text": "..." }`
- * — so both shapes must be handled, or every amount silently reads as missing.
- */
-function textOf(value: unknown): string | undefined {
-  if (typeof value === "string") return value;
-  if (value !== null && typeof value === "object" && "#text" in value) {
-    const text = (value as Record<string, unknown>)["#text"];
-    return typeof text === "string" ? text : undefined;
-  }
-  return undefined;
-}
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : undefined;
 }
 
 /** The registration name (BT-27/BT-44) nested under a party wrapper, e.g. `cac:AccountingSupplierParty`. */
@@ -71,10 +56,12 @@ export function runLocalChecks(xml: string): Finding[] {
     return [fail("LOCAL-MALFORMED-XML", "The document is not well-formed XML.")];
   }
 
-  const invoice = doc["Invoice"] as Record<string, unknown> | undefined;
-  if (invoice === undefined) {
-    return [fail("LOCAL-MISSING-ROOT", "No <Invoice> root element was found.")];
+  const rootName = Object.keys(LINE_ELEMENT_BY_ROOT).find((name) => doc[name] !== undefined);
+  if (rootName === undefined) {
+    return [fail("LOCAL-MISSING-ROOT", "No <Invoice> or <CreditNote> root element was found.")];
   }
+  const invoice = doc[rootName] as Record<string, unknown>;
+  const lineElementName = LINE_ELEMENT_BY_ROOT[rootName]!;
 
   const findings: Finding[] = [];
 
@@ -82,17 +69,17 @@ export function runLocalChecks(xml: string): Finding[] {
 
   const invoiceNumber = textOf(invoice["cbc:ID"]);
   if (invoiceNumber === undefined || invoiceNumber.trim() === "") {
-    findings.push(fail("LOCAL-MISSING-INVOICE-NUMBER", "The invoice is missing its <cbc:ID> (invoice number)."));
+    findings.push(fail("LOCAL-MISSING-INVOICE-NUMBER", "The document is missing its <cbc:ID> (invoice/credit note number)."));
   }
 
   const issueDate = textOf(invoice["cbc:IssueDate"]);
   if (issueDate === undefined || issueDate.trim() === "") {
-    findings.push(fail("LOCAL-MISSING-ISSUE-DATE", "The invoice is missing its <cbc:IssueDate>."));
+    findings.push(fail("LOCAL-MISSING-ISSUE-DATE", "The document is missing its <cbc:IssueDate>."));
   }
 
   const currency = textOf(invoice["cbc:DocumentCurrencyCode"]);
   if (currency === undefined || currency.trim() === "") {
-    findings.push(fail("LOCAL-MISSING-CURRENCY", "The invoice is missing its <cbc:DocumentCurrencyCode>."));
+    findings.push(fail("LOCAL-MISSING-CURRENCY", "The document is missing its <cbc:DocumentCurrencyCode>."));
   } else if (!/^[A-Z]{3}$/.test(currency)) {
     findings.push(
       fail(
@@ -112,9 +99,9 @@ export function runLocalChecks(xml: string): Finding[] {
     findings.push(fail("LOCAL-MISSING-BUYER-NAME", "The buyer's registration name is missing."));
   }
 
-  const lines = asArray(invoice["cac:InvoiceLine"] as Record<string, unknown> | Record<string, unknown>[] | undefined);
+  const lines = asArray(invoice[lineElementName] as Record<string, unknown> | Record<string, unknown>[] | undefined);
   if (lines.length === 0) {
-    findings.push(fail("LOCAL-NO-LINES", "An invoice must have at least one <cac:InvoiceLine>."));
+    findings.push(fail("LOCAL-NO-LINES", `A document must have at least one <${lineElementName}>.`));
   }
 
   // --- Basic format sanity: VAT category codes ---
@@ -175,10 +162,10 @@ export function runLocalChecks(xml: string): Finding[] {
       const sumOfSubtotalTaxable = subtotalTaxableCentsList.reduce<number>((sum, c) => sum + (c as number), 0);
       const sumOfSubtotalTax = subtotalTaxCentsList.reduce<number>((sum, c) => sum + (c as number), 0);
       const checks: Array<[boolean, string]> = [
-        [sumOfLines === declaredLineExtension, "the sum of line extension amounts does not match the invoice's line extension total"],
+        [sumOfLines === declaredLineExtension, "the sum of line extension amounts does not match the document's line extension total"],
         [declaredLineExtension === taxExclusive, "the tax-exclusive amount does not match the line extension total"],
         [sumOfSubtotalTaxable === declaredLineExtension, "the sum of tax subtotal taxable amounts does not match the line extension total"],
-        [sumOfSubtotalTax === taxTotal, "the sum of tax subtotal tax amounts does not match the invoice's tax total"],
+        [sumOfSubtotalTax === taxTotal, "the sum of tax subtotal tax amounts does not match the document's tax total"],
         [(taxExclusive as number) + (taxTotal as number) === taxInclusive, "the tax-inclusive amount does not equal tax-exclusive plus tax total"],
         [taxInclusive === payable, "the payable amount does not equal the tax-inclusive amount"],
       ];
@@ -189,7 +176,7 @@ export function runLocalChecks(xml: string): Finding[] {
       }
     }
   } else if (monetaryTotal === undefined) {
-    findings.push(fail("LOCAL-MISSING-TOTALS", "The invoice is missing its <cac:LegalMonetaryTotal>."));
+    findings.push(fail("LOCAL-MISSING-TOTALS", "The document is missing its <cac:LegalMonetaryTotal>."));
   }
 
   return findings;

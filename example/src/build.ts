@@ -1,7 +1,7 @@
-import type { InvoiceInput, Party } from "./schema";
+import type { CreditNoteInput, InvoiceInput, InvoiceLineInput, Party } from "./schema";
 import { InvoiceInputError } from "./errors";
 import { computeTotals } from "./totals";
-import { serializeInvoice } from "./ubl";
+import { serializeCreditNote, serializeInvoice } from "./ubl";
 
 export { InvoiceInputError } from "./errors";
 
@@ -22,20 +22,12 @@ function validateParty(party: Party | undefined, role: string): void {
   requireString(party.address?.countryCode, `${role}.address.countryCode`);
 }
 
-function validate(input: InvoiceInput): void {
-  if (input === undefined || input === null) {
-    throw new InvoiceInputError("invoice input is required");
+/** Shared by both document types (#7): a line's own fields carry no document-specific meaning. */
+function validateLines(lines: InvoiceLineInput[] | undefined): void {
+  if (!Array.isArray(lines) || lines.length === 0) {
+    throw new InvoiceInputError("a document must have at least one line");
   }
-  requireString(input.invoiceNumber, "invoiceNumber");
-  requireString(input.issueDate, "issueDate");
-  requireString(input.currency, "currency");
-  validateParty(input.seller, "seller");
-  validateParty(input.buyer, "buyer");
-
-  if (!Array.isArray(input.lines) || input.lines.length === 0) {
-    throw new InvoiceInputError("an invoice must have at least one line");
-  }
-  input.lines.forEach((line, index) => {
+  lines.forEach((line, index) => {
     requireString(line.name, `lines[${index}].name`);
     if (typeof line.quantity !== "number" || !Number.isFinite(line.quantity)) {
       throw new InvoiceInputError(`lines[${index}].quantity must be a number`);
@@ -46,6 +38,30 @@ function validate(input: InvoiceInput): void {
   });
 }
 
+function validateInvoice(input: InvoiceInput): void {
+  if (input === undefined || input === null) {
+    throw new InvoiceInputError("invoice input is required");
+  }
+  requireString(input.invoiceNumber, "invoiceNumber");
+  requireString(input.issueDate, "issueDate");
+  requireString(input.currency, "currency");
+  validateParty(input.seller, "seller");
+  validateParty(input.buyer, "buyer");
+  validateLines(input.lines);
+}
+
+function validateCreditNote(input: CreditNoteInput): void {
+  if (input === undefined || input === null) {
+    throw new InvoiceInputError("credit note input is required");
+  }
+  requireString(input.creditNoteNumber, "creditNoteNumber");
+  requireString(input.issueDate, "issueDate");
+  requireString(input.currency, "currency");
+  validateParty(input.seller, "seller");
+  validateParty(input.buyer, "buyer");
+  validateLines(input.lines);
+}
+
 /**
  * Build a Peppol BIS Billing 3.0 UBL 2.1 Invoice XML string from canonical JSON.
  *
@@ -54,7 +70,18 @@ function validate(input: InvoiceInput): void {
  * two-step build/validate workflow (ADR-0004); it does not validate conformance.
  */
 export function build(input: InvoiceInput): string {
-  validate(input);
+  validateInvoice(input);
   const totals = computeTotals(input);
   return serializeInvoice(input, totals);
+}
+
+/**
+ * Build a Peppol BIS Billing 3.0 UBL 2.1 Credit Note XML string from
+ * canonical JSON (#7) — the Credit Note counterpart of {@link build}. Same
+ * error, money, and build/validate contracts.
+ */
+export function buildCreditNote(input: CreditNoteInput): string {
+  validateCreditNote(input);
+  const totals = computeTotals(input);
+  return serializeCreditNote(input, totals);
 }

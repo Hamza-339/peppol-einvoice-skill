@@ -75,3 +75,25 @@ export interface InvoiceInput {
   /** Invoice lines (BG-25). At least one is required. */
   lines: InvoiceLineInput[];
 }
+
+/**
+ * A complete minimal Credit Note (document type v1) — the same shape family
+ * as {@link InvoiceInput} (#7): same `Party`/`Address`/`ElectronicAddress`
+ * and the same line shape, since a Credit Note line carries no information
+ * an Invoice line doesn't. It has no `dueDate`: a credit note reduces an
+ * amount owed, so BT-9 (payment due date) doesn't apply to it.
+ */
+export interface CreditNoteInput {
+  /** BT-1 — credit note number. Mandatory. */
+  creditNoteNumber: string;
+  /** BT-2 — issue date, ISO "YYYY-MM-DD". Mandatory. */
+  issueDate: string;
+  /** BT-5 — document currency, ISO 4217 code. Mandatory. */
+  currency: string;
+  /** Seller (BG-4). */
+  seller: Party;
+  /** Buyer (BG-7). */
+  buyer: Party;
+  /** Credit note lines (BG-25). At least one is required. */
+  lines: InvoiceLineInput[];
+}

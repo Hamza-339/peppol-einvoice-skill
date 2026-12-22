@@ -1,7 +1,8 @@
-export { build } from "./build";
+export { build, buildCreditNote } from "./build";
 export { InvoiceInputError } from "./build";
 export type {
   InvoiceInput,
+  CreditNoteInput,
   InvoiceLineInput,
   Party,
   Address,
