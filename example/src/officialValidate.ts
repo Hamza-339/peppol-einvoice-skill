@@ -11,6 +11,9 @@ import type { Finding, OfficialValidate, OfficialValidationResult } from "./repo
  * `createDockerOfficialValidate()` as `deps.officialValidate` — so the
  * Docker-free Local Check tests stay deterministic even on machines that
  * happen to have Docker installed.
+ *
+ * See `docs/phorm-integration.md` for the verified API contract (auth,
+ * endpoints, VESIDs, response shape) this file implements against.
  */
 
 const DOCKER_IMAGE = "phelger/phorm";
