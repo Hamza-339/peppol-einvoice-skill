@@ -18,3 +18,5 @@ export type {
   OfficialValidationResult,
   ValidateDeps,
 } from "./report";
+
+export { createDockerOfficialValidate } from "./officialValidate";
