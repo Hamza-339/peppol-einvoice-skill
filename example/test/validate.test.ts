@@ -189,5 +189,15 @@ describe("validate (Local Checks, Docker-free)", () => {
 
       expect(report.verdict).toBe("FAIL");
     });
+
+    it("yields FAIL (not PASS) when a Local Check fails even though the official validator ran and found nothing", async () => {
+      const xml = build(minimalInvoice()).replace("<cbc:ID>INV-001</cbc:ID>", "");
+      const officialValidate = (): OfficialValidationResult => ({ ran: true, findings: [] });
+
+      const report = await validate(xml, { officialValidate });
+
+      expect(report.verdict).toBe("FAIL");
+      expect(report.findings.map((f) => f.id)).toContain("LOCAL-MISSING-INVOICE-NUMBER");
+    });
   });
 });
