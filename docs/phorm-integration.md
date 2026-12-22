@@ -81,23 +81,23 @@ catalogue (#8): `PEPPOL-EN16931-R003` (missing BuyerReference/PO reference),
 Norwegian organization number — fires on `EndpointID` values using
 scheme `0192`).
 
-## Fixture gotcha: minimal invoices don't pass real validation
+## Fixture gotcha: `electronicAddress.scheme: "0192"` needs a real-shaped value
 
-The canonical JSON schema (`example/src/schema.ts`) has no `BuyerReference`
-field yet, but Peppol's official rule set requires either a BuyerReference
-or a purchase order reference (`PEPPOL-EN16931-R003`). A document built from
-the project's current minimal `InvoiceInput` fixtures will **fail real
-phorm validation** even though it passes every Local Check — this is
-expected, not a bug, until the schema grows that field. Any fixture meant
-to exercise a real `PASS` needs a hand-written `<cbc:BuyerReference>`
-element (placed after `<cbc:DocumentCurrencyCode>` in document order, per
-the UBL 2.1 XSD sequence).
+Peppol's official rule set requires either a buyer reference or a purchase
+order reference (`PEPPOL-EN16931-R003`). `InvoiceInput`/`CreditNoteInput`
+expose both as optional fields (`buyerReference`, `orderReference`, #17) —
+`build`/`buildCreditNote` reject input that supplies neither.
 
-Separately, an `EndpointID` using scheme `0192` is interpreted as a
-Norwegian organization number and format-checked (`PEPPOL-COMMON-R041`)
-regardless of which party or country it's actually for. A syntactically
+An `EndpointID` using scheme `0192` is interpreted as a Norwegian
+organization number and format-checked (`PEPPOL-COMMON-R041`) regardless of
+which party or country it's actually for — `ubl.ts` always serializes
+whatever scheme the input specifies, so this isn't a code bug, it's a
+consequence of `0192` genuinely being Norway's EAS code. A syntactically
 valid 9-digit value with a correct MOD-11 checksum satisfies the check; it
-does not need to be a real Norwegian registration.
+does not need to be a real Norwegian registration. The gated integration
+tests in `officialValidate.integration.test.ts` use `"900000006"` for this
+reason — don't reuse the placeholder values from the Docker-free fixtures
+(`build.test.ts`, `creditNote.test.ts`) when a real `PASS` is needed.
 
 ## Local-only (ADR-0003)
 

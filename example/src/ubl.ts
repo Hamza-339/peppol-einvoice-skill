@@ -1,4 +1,4 @@
-import type { CreditNoteInput, InvoiceInput, Party } from "./schema";
+import type { CreditNoteInput, DocumentReferences, InvoiceInput, Party } from "./schema";
 import type { ComputedTotals } from "./totals";
 import { centsToAmount } from "./money";
 import { leaf, node, renderDocument, type XmlElement } from "./xml";
@@ -38,6 +38,21 @@ function amountLeaf(name: string, cents: number, currency: string): XmlElement {
 
 function taxScheme(): XmlElement {
   return node("cac:TaxScheme", [leaf("cbc:ID", VAT_SCHEME)]);
+}
+
+/**
+ * BT-10 (buyer reference) and BT-13 (order reference), in UBL document order:
+ * `cbc:BuyerReference` is a simple leaf, `cac:OrderReference` wraps its `cbc:ID`.
+ * Both sit between `cbc:DocumentCurrencyCode` and the first party block.
+ * Shared by both document types (#17) — neither reference is document-type-specific.
+ */
+function referenceElements(input: DocumentReferences): (XmlElement | undefined)[] {
+  return [
+    input.buyerReference !== undefined ? leaf("cbc:BuyerReference", input.buyerReference) : undefined,
+    input.orderReference !== undefined
+      ? node("cac:OrderReference", [leaf("cbc:ID", input.orderReference)])
+      : undefined,
+  ];
 }
 
 function partyAddress(party: Party): XmlElement {
@@ -141,6 +156,7 @@ export function serializeInvoice(input: InvoiceInput, totals: ComputedTotals): s
       input.dueDate !== undefined ? leaf("cbc:DueDate", input.dueDate) : undefined,
       leaf("cbc:InvoiceTypeCode", INVOICE_TYPE_CODE),
       leaf("cbc:DocumentCurrencyCode", currency),
+      ...referenceElements(input),
       node("cac:AccountingSupplierParty", [partyElement(input.seller)]),
       node("cac:AccountingCustomerParty", [partyElement(input.buyer)]),
       taxTotal(totals, currency),
@@ -164,6 +180,7 @@ export function serializeCreditNote(input: CreditNoteInput, totals: ComputedTota
       leaf("cbc:IssueDate", input.issueDate),
       leaf("cbc:CreditNoteTypeCode", CREDIT_NOTE_TYPE_CODE),
       leaf("cbc:DocumentCurrencyCode", currency),
+      ...referenceElements(input),
       node("cac:AccountingSupplierParty", [partyElement(input.seller)]),
       node("cac:AccountingCustomerParty", [partyElement(input.buyer)]),
       taxTotal(totals, currency),

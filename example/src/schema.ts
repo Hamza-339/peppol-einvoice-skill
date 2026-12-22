@@ -58,8 +58,22 @@ export interface InvoiceLineInput {
   vatCategory?: string;
 }
 
+/**
+ * BT-10 (buyer reference) and BT-13 (purchase order reference). The official
+ * Peppol rule set requires at least one of the two (#17) — shared by both
+ * document types since the requirement isn't specific to either, and used
+ * structurally (not just by `InvoiceInput`/`CreditNoteInput`) by the
+ * validation and serialization code that handles either reference.
+ */
+export interface DocumentReferences {
+  /** BT-10 — the buyer's own reference for this document. */
+  buyerReference?: string;
+  /** BT-13 — the buyer's purchase order reference. */
+  orderReference?: string;
+}
+
 /** A complete minimal Invoice (document type v1). */
-export interface InvoiceInput {
+export interface InvoiceInput extends DocumentReferences {
   /** BT-1 — invoice number. Mandatory. */
   invoiceNumber: string;
   /** BT-2 — issue date, ISO "YYYY-MM-DD". Mandatory. */
@@ -83,7 +97,7 @@ export interface InvoiceInput {
  * an Invoice line doesn't. It has no `dueDate`: a credit note reduces an
  * amount owed, so BT-9 (payment due date) doesn't apply to it.
  */
-export interface CreditNoteInput {
+export interface CreditNoteInput extends DocumentReferences {
   /** BT-1 — credit note number. Mandatory. */
   creditNoteNumber: string;
   /** BT-2 — issue date, ISO "YYYY-MM-DD". Mandatory. */

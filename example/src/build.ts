@@ -1,4 +1,4 @@
-import type { CreditNoteInput, InvoiceInput, InvoiceLineInput, Party } from "./schema";
+import type { CreditNoteInput, DocumentReferences, InvoiceInput, InvoiceLineInput, Party } from "./schema";
 import { InvoiceInputError } from "./errors";
 import { computeTotals } from "./totals";
 import { serializeCreditNote, serializeInvoice } from "./ubl";
@@ -20,6 +20,19 @@ function validateParty(party: Party | undefined, role: string): void {
   requireString(party.electronicAddress?.scheme, `${role}.electronicAddress.scheme`);
   requireString(party.address?.city, `${role}.address.city`);
   requireString(party.address?.countryCode, `${role}.address.countryCode`);
+}
+
+/**
+ * The official Peppol rule set requires either a buyer reference or a
+ * purchase order reference (#17: PEPPOL-EN16931-R003) — shared by both
+ * document types, since the requirement isn't specific to either.
+ */
+function validateReferences(input: DocumentReferences): void {
+  const hasBuyerReference = typeof input.buyerReference === "string" && input.buyerReference.trim() !== "";
+  const hasOrderReference = typeof input.orderReference === "string" && input.orderReference.trim() !== "";
+  if (!hasBuyerReference && !hasOrderReference) {
+    throw new InvoiceInputError("either buyerReference or orderReference is required");
+  }
 }
 
 /** Shared by both document types (#7): a line's own fields carry no document-specific meaning. */
@@ -45,6 +58,7 @@ function validateInvoice(input: InvoiceInput): void {
   requireString(input.invoiceNumber, "invoiceNumber");
   requireString(input.issueDate, "issueDate");
   requireString(input.currency, "currency");
+  validateReferences(input);
   validateParty(input.seller, "seller");
   validateParty(input.buyer, "buyer");
   validateLines(input.lines);
@@ -57,6 +71,7 @@ function validateCreditNote(input: CreditNoteInput): void {
   requireString(input.creditNoteNumber, "creditNoteNumber");
   requireString(input.issueDate, "issueDate");
   requireString(input.currency, "currency");
+  validateReferences(input);
   validateParty(input.seller, "seller");
   validateParty(input.buyer, "buyer");
   validateLines(input.lines);

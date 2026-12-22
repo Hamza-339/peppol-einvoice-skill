@@ -10,6 +10,7 @@ function minimalCreditNote(): CreditNoteInput {
     creditNoteNumber: "CN-001",
     issueDate: "2026-01-15",
     currency: "EUR",
+    buyerReference: "REF-001",
     seller: {
       name: "Seller Example Ltd",
       vatId: "BE0999999999",
