@@ -10,6 +10,7 @@ function minimalInvoice(): InvoiceInput {
     invoiceNumber: "INV-001",
     issueDate: "2026-01-15",
     currency: "EUR",
+    buyerReference: "REF-001",
     seller: {
       name: "Seller Example Ltd",
       vatId: "BE0999999999",
@@ -137,6 +138,44 @@ describe("build (minimal Invoice -> UBL 2.1 XML)", () => {
       input.lines[0]!.netPriceCents = 50.5;
 
       expect(() => build(input)).toThrow(/integer/i);
+    });
+
+    it("throws when neither buyerReference nor orderReference is supplied", () => {
+      const input = minimalInvoice();
+      delete input.buyerReference;
+
+      expect(() => build(input)).toThrow(InvoiceInputError);
+      expect(() => build(input)).toThrow(/buyerReference|orderReference/);
+    });
+  });
+
+  describe("buyer/order reference (#17 — required by the official rule set)", () => {
+    it("serializes the buyer reference as a BuyerReference element", () => {
+      const xml = build(minimalInvoice());
+
+      expect(xml).toContain("<cbc:BuyerReference>REF-001</cbc:BuyerReference>");
+    });
+
+    it("serializes an order reference instead, when that's what was supplied", () => {
+      const input = minimalInvoice();
+      delete input.buyerReference;
+      input.orderReference = "PO-001";
+
+      const xml = build(input);
+
+      expect(xml).toContain("<cac:OrderReference>");
+      expect(xml).toContain("<cbc:ID>PO-001</cbc:ID>");
+      expect(xml).not.toContain("cbc:BuyerReference");
+    });
+
+    it("serializes both when both are supplied", () => {
+      const input = minimalInvoice();
+      input.orderReference = "PO-001";
+
+      const xml = build(input);
+
+      expect(xml).toContain("<cbc:BuyerReference>REF-001</cbc:BuyerReference>");
+      expect(xml).toContain("<cbc:ID>PO-001</cbc:ID>");
     });
   });
 });
