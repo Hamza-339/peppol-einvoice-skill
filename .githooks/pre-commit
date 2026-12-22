@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuses commits made directly on main. This repo's workflow is
+# feature-branch + PR; create a branch first (`git checkout -b <name>`).
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+
+if [ "$branch" = "main" ]; then
+  echo "error: direct commits to 'main' are blocked by .githooks/pre-commit." >&2
+  echo "Create a branch first: git checkout -b <branch-name>" >&2
+  exit 1
+fi
