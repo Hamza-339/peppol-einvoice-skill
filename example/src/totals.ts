@@ -1,10 +1,13 @@
-import type { InvoiceInput } from "./schema";
+import type { InvoiceLineInput } from "./schema";
 import { assertIntegerCents } from "./money";
 
 /**
- * Derives the monetary figures a UBL Invoice needs from the canonical lines, all
- * in integer cents. No allowances, charges, or prepaid amounts in v1, so the
- * chain is simply: line extensions -> tax per category -> inclusive -> payable.
+ * Derives the monetary figures a UBL document needs from its canonical lines,
+ * all in integer cents. Identical for an Invoice or a Credit Note (#7) — this
+ * only ever reads `lines`, so it's typed structurally rather than against
+ * either document's full input shape. No allowances, charges, or prepaid
+ * amounts in v1, so the chain is simply: line extensions -> tax per category
+ * -> inclusive -> payable.
  */
 
 export interface ComputedLine {
@@ -38,7 +41,7 @@ export interface ComputedTotals {
 const DEFAULT_UNIT_CODE = "C62"; // one / piece (UN/ECE Rec 20)
 const DEFAULT_VAT_CATEGORY = "S"; // standard rate
 
-export function computeTotals(input: InvoiceInput): ComputedTotals {
+export function computeTotals(input: { lines: InvoiceLineInput[] }): ComputedTotals {
   const lines: ComputedLine[] = input.lines.map((line, index) => {
     assertIntegerCents(line.netPriceCents, `lines[${index}].netPriceCents`);
     const lineExtensionCents = Math.round(line.quantity * line.netPriceCents);
