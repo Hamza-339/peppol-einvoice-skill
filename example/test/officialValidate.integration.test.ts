@@ -55,6 +55,37 @@ const GOOD_INVOICE_XML = build(wellFormedInvoice());
 /** Same document minus BuyerReference — passes every Local Check, fails only PEPPOL-EN16931-R003. */
 const BAD_INVOICE_XML = GOOD_INVOICE_XML.replace("  <cbc:BuyerReference>REF-001</cbc:BuyerReference>\n", "");
 
+/**
+ * One deliberately broken document per curated rule-fix catalogue entry
+ * (docs/reference/rule-fixes.md, #8) — each tamper was confirmed by hand to
+ * fire exactly the named Rule ID against the real phorm engine before being
+ * added here. Each tampers only the single total/reference the rule covers.
+ */
+const RULE_FIX_CASES: Record<string, string> = {
+  "BR-CO-10": GOOD_INVOICE_XML.replace(
+    '<cbc:LineExtensionAmount currencyID="EUR">100.00</cbc:LineExtensionAmount>\n    <cac:Item>',
+    '<cbc:LineExtensionAmount currencyID="EUR">999.00</cbc:LineExtensionAmount>\n    <cac:Item>',
+  ),
+  "BR-CO-13": GOOD_INVOICE_XML.replace(
+    '<cbc:TaxExclusiveAmount currencyID="EUR">100.00</cbc:TaxExclusiveAmount>',
+    '<cbc:TaxExclusiveAmount currencyID="EUR">999.00</cbc:TaxExclusiveAmount>',
+  ),
+  "BR-CO-15": GOOD_INVOICE_XML.replace(
+    '<cbc:TaxInclusiveAmount currencyID="EUR">125.00</cbc:TaxInclusiveAmount>',
+    '<cbc:TaxInclusiveAmount currencyID="EUR">999.00</cbc:TaxInclusiveAmount>',
+  ),
+  "BR-CO-16": GOOD_INVOICE_XML.replace(
+    '<cbc:PayableAmount currencyID="EUR">125.00</cbc:PayableAmount>',
+    '<cbc:PayableAmount currencyID="EUR">999.00</cbc:PayableAmount>',
+  ),
+  "BR-CO-17": GOOD_INVOICE_XML.replace(
+    '<cbc:TaxAmount currencyID="EUR">25.00</cbc:TaxAmount>\n      <cac:TaxCategory>',
+    '<cbc:TaxAmount currencyID="EUR">99.00</cbc:TaxAmount>\n      <cac:TaxCategory>',
+  ),
+  "PEPPOL-EN16931-R003": BAD_INVOICE_XML,
+  "PEPPOL-COMMON-R041": GOOD_INVOICE_XML.replaceAll("900000006", "123456789"),
+};
+
 const dockerAvailable = await isDockerAvailable();
 
 describe.skipIf(!dockerAvailable)(
@@ -90,6 +121,19 @@ describe.skipIf(!dockerAvailable)(
 
         expect(report.verdict).toBe("PASS");
         expect(report.findings).toEqual([]);
+      },
+      120_000,
+    );
+
+    it.each(Object.entries(RULE_FIX_CASES))(
+      "fires %s against the real engine, with its curated fix attached",
+      async (ruleId, xml) => {
+        const report = await validate(xml, { officialValidate: createDockerOfficialValidate() });
+
+        expect(report.verdict).toBe("FAIL");
+        const finding = report.findings.find((f) => f.id === ruleId);
+        expect(finding).toBeDefined();
+        expect(finding?.fix).toBeDefined();
       },
       120_000,
     );
