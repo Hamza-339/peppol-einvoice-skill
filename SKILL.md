@@ -36,9 +36,12 @@ whole repo can be copied as-is.
    together if you move things around — the links in this file and in
    `docs/reference/*.md` are repo-root-relative.
 
-Run `npm run build:standalone` at the repo root to assemble a copy of
-exactly this subset into `dist/standalone-skill/` instead of copying the
-whole repo by hand.
+If you still have the dev repo (not just a copied-out package) checked out,
+`node scripts/build-standalone-skill.mjs` assembles a copy of exactly this
+subset into `dist/standalone-skill/` instead of copying the whole repo by
+hand. That script lives in the dev repo only — it is not part of the
+package this file describes, so don't expect it once you're working from a
+copy.
 
 ## Workflow
 
@@ -69,6 +72,40 @@ validation can be re-run on its own:
 The working implementation and its tests live in `example/` (TypeScript,
 Vitest) — read there for exact function signatures and behavior; this file
 is the pointer, not a copy of the code.
+
+## Worked example
+
+A complete, made-up (ADR-0001) Belgian Invoice — both parties use EAS scheme
+`0208` (Belgian enterprise number, not `0192`; see
+`docs/reference/electronic-address-schemes.md`) with synthetic but
+correctly-checksummed values, not real registrations:
+
+```json
+{
+  "invoiceNumber": "2026-BE-0001",
+  "issueDate": "2026-03-10",
+  "currency": "EUR",
+  "buyerReference": "PO-4482",
+  "seller": {
+    "name": "Vermeulen Software BV",
+    "vatId": "BE0123456749",
+    "electronicAddress": { "value": "0123456749", "scheme": "0208" },
+    "address": { "street": "Meir 12", "city": "Antwerp", "postalZone": "2000", "countryCode": "BE" }
+  },
+  "buyer": {
+    "name": "Dubois Consulting SRL",
+    "vatId": "BE1234567005",
+    "electronicAddress": { "value": "1234567005", "scheme": "0208" },
+    "address": { "street": "Rue de la Loi 4", "city": "Liège", "postalZone": "4000", "countryCode": "BE" }
+  },
+  "lines": [{ "name": "Consulting services", "quantity": 10, "netPriceCents": 7500, "vatRate": 21 }]
+}
+```
+
+`build()` turns this into UBL XML; `validate()` with
+`createDockerOfficialValidate()` yields `PASS` with no findings against the
+real `phelger/phorm` engine — confirmed by the Docker-gated case in
+`example/test/officialValidate.integration.test.ts`.
 
 ## Terminology
 

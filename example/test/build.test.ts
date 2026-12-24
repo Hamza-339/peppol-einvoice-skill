@@ -14,7 +14,7 @@ function minimalInvoice(): InvoiceInput {
     seller: {
       name: "Seller Example Ltd",
       vatId: "BE0999999999",
-      electronicAddress: { value: "0192:seller-test", scheme: "0192" },
+      electronicAddress: { value: "seller-test", scheme: "0192" },
       address: {
         street: "1 Test Street",
         city: "Brussels",
@@ -25,7 +25,7 @@ function minimalInvoice(): InvoiceInput {
     buyer: {
       name: "Buyer Example GmbH",
       vatId: "DE999999999",
-      electronicAddress: { value: "0192:buyer-test", scheme: "0192" },
+      electronicAddress: { value: "buyer-test", scheme: "0192" },
       address: {
         street: "2 Example Allee",
         city: "Berlin",
@@ -70,7 +70,7 @@ describe("build (minimal Invoice -> UBL 2.1 XML)", () => {
 
     expect(xml).toContain("<cbc:RegistrationName>Seller Example Ltd</cbc:RegistrationName>");
     expect(xml).toContain("<cbc:RegistrationName>Buyer Example GmbH</cbc:RegistrationName>");
-    expect(xml).toContain("<cbc:EndpointID schemeID=\"0192\">0192:seller-test</cbc:EndpointID>");
+    expect(xml).toContain("<cbc:EndpointID schemeID=\"0192\">seller-test</cbc:EndpointID>");
     expect(xml).toContain("<cbc:CompanyID>BE0999999999</cbc:CompanyID>");
     // Buyer country.
     expect(xml).toContain("<cbc:IdentificationCode>DE</cbc:IdentificationCode>");

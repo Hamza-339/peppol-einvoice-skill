@@ -12,7 +12,7 @@ a flattened view for lookup. If the two ever disagree, `schema.ts` is correct.
 |---|---|
 | `name` | BT-27 (seller) / BT-44 (buyer) — registered legal name |
 | `vatId` | BT-31 (seller) / BT-48 (buyer) — VAT identifier |
-| `electronicAddress` | BT-34 (seller) / BT-49 (buyer) — electronic address |
+| `electronicAddress` | BT-34 (seller) / BT-49 (buyer) — electronic address. `value` is a bare identifier, never `scheme:value`; `scheme` codes are listed in `docs/reference/electronic-address-schemes.md` |
 
 ## Address (`Address` — BG-5 seller / BG-8 buyer)
 
