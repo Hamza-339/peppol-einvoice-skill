@@ -10,13 +10,13 @@ function minimalInvoice(): InvoiceInput {
     seller: {
       name: "Seller Example Ltd",
       vatId: "BE0999999999",
-      electronicAddress: { value: "0192:seller-test", scheme: "0192" },
+      electronicAddress: { value: "seller-test", scheme: "0192" },
       address: { city: "Brussels", countryCode: "BE" },
     },
     buyer: {
       name: "Buyer Example GmbH",
       vatId: "DE999999999",
-      electronicAddress: { value: "0192:buyer-test", scheme: "0192" },
+      electronicAddress: { value: "buyer-test", scheme: "0192" },
       address: { city: "Berlin", countryCode: "DE" },
     },
     lines: [{ name: "Widget", quantity: 2, netPriceCents: 5000, vatRate: 25 }],

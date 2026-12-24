@@ -56,6 +56,35 @@ export function wellFormedCreditNote(): CreditNoteInput {
 
 export const GOOD_INVOICE_XML = build(wellFormedInvoice());
 
+/**
+ * The worked example from SKILL.md's "Worked example" section, kept here so
+ * the Docker-gated suite can confirm the exact document shown to an agent
+ * actually passes the real engine. Made-up data only (ADR-0001): both
+ * parties use EAS scheme `0208` (Belgian enterprise number) with synthetic
+ * but correctly MOD-97-checksummed values, not real registrations.
+ */
+export function skillWorkedExampleInvoice(): InvoiceInput {
+  return {
+    invoiceNumber: "2026-BE-0001",
+    issueDate: "2026-03-10",
+    currency: "EUR",
+    buyerReference: "PO-4482",
+    seller: {
+      name: "Vermeulen Software BV",
+      vatId: "BE0123456749",
+      electronicAddress: { value: "0123456749", scheme: "0208" },
+      address: { street: "Meir 12", city: "Antwerp", postalZone: "2000", countryCode: "BE" },
+    },
+    buyer: {
+      name: "Dubois Consulting SRL",
+      vatId: "BE1234567005",
+      electronicAddress: { value: "1234567005", scheme: "0208" },
+      address: { street: "Rue de la Loi 4", city: "Liège", postalZone: "4000", countryCode: "BE" },
+    },
+    lines: [{ name: "Consulting services", quantity: 10, netPriceCents: 7500, vatRate: 21 }],
+  };
+}
+
 /** Same document minus BuyerReference — passes every Local Check, fails only PEPPOL-EN16931-R003. */
 export const BAD_INVOICE_XML = GOOD_INVOICE_XML.replace("  <cbc:BuyerReference>REF-001</cbc:BuyerReference>\n", "");
 
@@ -88,4 +117,7 @@ export const RULE_FIX_CASES: Record<string, string> = {
   ),
   "PEPPOL-EN16931-R003": BAD_INVOICE_XML,
   "PEPPOL-COMMON-R041": GOOD_INVOICE_XML.replaceAll("900000006", "123456789"),
+  // scheme 0208 (Belgian enterprise number) requires a 10-digit value; the
+  // 9-digit Norwegian placeholder is the wrong length for it either way.
+  "PEPPOL-COMMON-R043": GOOD_INVOICE_XML.replaceAll('schemeID="0192"', 'schemeID="0208"'),
 };

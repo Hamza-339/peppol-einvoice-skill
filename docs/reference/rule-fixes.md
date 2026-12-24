@@ -27,6 +27,7 @@ matches the engine's own `errorText`.
 | `BR-CO-17` | For each VAT category, the category's tax amount (BT-117) must equal its taxable amount (BT-116) multiplied by its rate (BT-119) divided by 100, rounded to two decimals. |
 | `PEPPOL-EN16931-R003` | Set a Buyer Reference or a Purchase Order reference — Peppol BIS Billing 3.0 requires one of the two to be present. |
 | `PEPPOL-COMMON-R041` | An EndpointID using scheme 0192 is read as a Norwegian organization number and must be a 9-digit value with a correct MOD-11 checksum. |
+| `PEPPOL-COMMON-R043` | An EndpointID using scheme 0208 is read as a Belgian enterprise number and must be a 10-digit value whose last two digits are the correct MOD-97 check digits of the first eight (the same algorithm as a Belgian VAT number, without the "BE" prefix). |
 
 ## Adding an entry
 

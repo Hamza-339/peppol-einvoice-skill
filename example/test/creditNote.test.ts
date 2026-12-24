@@ -14,13 +14,13 @@ function minimalCreditNote(): CreditNoteInput {
     seller: {
       name: "Seller Example Ltd",
       vatId: "BE0999999999",
-      electronicAddress: { value: "0192:seller-test", scheme: "0192" },
+      electronicAddress: { value: "seller-test", scheme: "0192" },
       address: { city: "Brussels", countryCode: "BE" },
     },
     buyer: {
       name: "Buyer Example GmbH",
       vatId: "DE999999999",
-      electronicAddress: { value: "0192:buyer-test", scheme: "0192" },
+      electronicAddress: { value: "buyer-test", scheme: "0192" },
       address: { city: "Berlin", countryCode: "DE" },
     },
     // One line: quantity 2 at 50.00 EUR (5000 cents) each, 25% VAT.
@@ -60,7 +60,7 @@ describe("buildCreditNote (minimal Credit Note -> UBL 2.1 XML)", () => {
 
     expect(xml).toContain("<cbc:RegistrationName>Seller Example Ltd</cbc:RegistrationName>");
     expect(xml).toContain("<cbc:RegistrationName>Buyer Example GmbH</cbc:RegistrationName>");
-    expect(xml).toContain("<cbc:EndpointID schemeID=\"0192\">0192:seller-test</cbc:EndpointID>");
+    expect(xml).toContain("<cbc:EndpointID schemeID=\"0192\">seller-test</cbc:EndpointID>");
     expect(xml).toContain("<cbc:CompanyID>BE0999999999</cbc:CompanyID>");
     expect(xml).toContain("<cbc:IdentificationCode>DE</cbc:IdentificationCode>");
   });

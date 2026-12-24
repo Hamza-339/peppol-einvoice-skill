@@ -79,7 +79,8 @@ Observed example rule IDs worth knowing about for the curated rule-fix
 catalogue (#8): `PEPPOL-EN16931-R003` (missing BuyerReference/PO reference),
 `BR-CO-16` (payable-amount reconciliation), `PEPPOL-COMMON-R041` (malformed
 Norwegian organization number — fires on `EndpointID` values using
-scheme `0192`).
+scheme `0192`), `PEPPOL-COMMON-R043` (malformed Belgian enterprise number —
+fires on `EndpointID` values using scheme `0208`).
 
 ## Fixture gotcha: `electronicAddress.scheme: "0192"` needs a real-shaped value
 

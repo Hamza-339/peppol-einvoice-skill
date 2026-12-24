@@ -1,7 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { buildCreditNote, validate } from "../src/index";
+import { build, buildCreditNote, validate } from "../src/index";
 import { createDockerOfficialValidate, isDockerAvailable } from "../src/officialValidate";
-import { BAD_INVOICE_XML, GOOD_INVOICE_XML, RULE_FIX_CASES, wellFormedCreditNote } from "./ruleFixCases";
+import {
+  BAD_INVOICE_XML,
+  GOOD_INVOICE_XML,
+  RULE_FIX_CASES,
+  skillWorkedExampleInvoice,
+  wellFormedCreditNote,
+} from "./ruleFixCases";
 
 const dockerAvailable = await isDockerAvailable();
 
@@ -34,6 +40,18 @@ describe.skipIf(!dockerAvailable)(
       "yields PASS with no findings for a well-formed Credit Note built via buildCreditNote()",
       async () => {
         const xml = buildCreditNote(wellFormedCreditNote());
+        const report = await validate(xml, { officialValidate: createDockerOfficialValidate() });
+
+        expect(report.verdict).toBe("PASS");
+        expect(report.findings).toEqual([]);
+      },
+      120_000,
+    );
+
+    it(
+      "yields PASS with no findings for SKILL.md's worked Belgian example",
+      async () => {
+        const xml = build(skillWorkedExampleInvoice());
         const report = await validate(xml, { officialValidate: createDockerOfficialValidate() });
 
         expect(report.verdict).toBe("PASS");

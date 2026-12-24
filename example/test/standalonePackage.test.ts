@@ -125,7 +125,7 @@ describe("standalone skill package", () => {
     // On Windows, npm is a .cmd shim that execFileSync can only launch via a shell.
     execFileSync("npm", ["install"], { cwd: exampleDir, stdio: "pipe", shell: true });
     execFileSync("npm", ["run", "check"], { cwd: exampleDir, stdio: "pipe", shell: true });
-  }, 120_000);
+  }, 240_000);
 
   afterAll(() => {
     rmSync(outDir, { recursive: true, force: true });
