@@ -1,0 +1,10 @@
+{
+  "name": "peppol-einvoice-skill-repo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dev repo for the peppol-einvoice agent skill.",
+  "scripts": {
+    "build:standalone": "node scripts/build-standalone-skill.mjs"
+  }
+}
