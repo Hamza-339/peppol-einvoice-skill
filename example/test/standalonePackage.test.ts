@@ -52,9 +52,14 @@ describe("standalone skill package", () => {
   it("builds without error", () => {
     execFileSync("node", [join(repoRoot, "scripts", "build-standalone-skill.mjs"), outDir]);
     expect(existsSync(join(outDir, "SKILL.md"))).toBe(true);
-    expect(existsSync(join(outDir, "package.json"))).toBe(true);
-    expect(existsSync(join(outDir, "src", "index.ts"))).toBe(true);
-    expect(existsSync(join(outDir, "test"))).toBe(true);
+    expect(existsSync(join(outDir, "GLOSSARY.md"))).toBe(true);
+    expect(existsSync(join(outDir, "CODING_STANDARDS.md"))).toBe(true);
+    expect(existsSync(join(outDir, "docs", "adr"))).toBe(true);
+    expect(existsSync(join(outDir, "docs", "reference"))).toBe(true);
+    expect(existsSync(join(outDir, "docs", "phorm-integration.md"))).toBe(true);
+    expect(existsSync(join(outDir, "example", "package.json"))).toBe(true);
+    expect(existsSync(join(outDir, "example", "src", "index.ts"))).toBe(true);
+    expect(existsSync(join(outDir, "example", "test"))).toBe(true);
   });
 
   it("has no link or path pointing outside the package folder", () => {
@@ -116,9 +121,10 @@ describe("standalone skill package", () => {
 
   it("installs and passes npm run check outside this repo", () => {
     expect(relative(repoRoot, outDir).startsWith("..")).toBe(true);
+    const exampleDir = join(outDir, "example");
     // On Windows, npm is a .cmd shim that execFileSync can only launch via a shell.
-    execFileSync("npm", ["install"], { cwd: outDir, stdio: "pipe", shell: true });
-    execFileSync("npm", ["run", "check"], { cwd: outDir, stdio: "pipe", shell: true });
+    execFileSync("npm", ["install"], { cwd: exampleDir, stdio: "pipe", shell: true });
+    execFileSync("npm", ["run", "check"], { cwd: exampleDir, stdio: "pipe", shell: true });
   }, 120_000);
 
   afterAll(() => {

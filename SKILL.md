@@ -16,6 +16,30 @@ Scope: Invoice and Credit Note only, one document per call, single-currency,
 UBL/EN 16931 syntax only (no CII, no country-specific CIUS like XRechnung,
 no network transmission). Full reasoning in `docs/adr/0001-v1-scope-boundaries.md`.
 
+## Installing this skill into another project
+
+This repo doubles as the skill package: everything `SKILL.md` and the
+reference docs point at (`example/`, `docs/`, `GLOSSARY.md`,
+`CODING_STANDARDS.md`) resolves by relative path from the repo root, so the
+whole repo can be copied as-is.
+
+1. Copy this repo (minus `.git/`) into your project, e.g. as
+   `vendor/peppol-einvoice/`.
+2. Inside the copy, `cd example && npm install && npm run check`
+   (typecheck + lint + test) to confirm it runs standalone before wiring it
+   into your app.
+3. Either import from the copied `example/src/index.ts`, or copy the
+   functions you need into your own source tree — there's no build step or
+   published package; it's plain TypeScript with one runtime dependency
+   (`fast-xml-parser`, declared in `example/package.json`).
+4. Keep `example/`, `docs/`, `GLOSSARY.md`, and `CODING_STANDARDS.md`
+   together if you move things around — the links in this file and in
+   `docs/reference/*.md` are repo-root-relative.
+
+Run `npm run build:standalone` at the repo root to assemble a copy of
+exactly this subset into `dist/standalone-skill/` instead of copying the
+whole repo by hand.
+
 ## Workflow
 
 Building and validating are two separate steps (`docs/adr/0004-two-step-workflow-and-report-format.md`),

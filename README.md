@@ -9,3 +9,11 @@ Run once per clone, to enable the repo's git hooks (currently: blocking direct c
 ```sh
 git config core.hooksPath .githooks
 ```
+
+## Packaging the skill standalone
+
+This repo *is* the skill package — `SKILL.md`, `docs/`, `GLOSSARY.md`,
+`CODING_STANDARDS.md`, and `example/` are the whole thing, and every link
+between them is repo-root-relative. `npm run build:standalone` copies that
+exact subset into `dist/standalone-skill/`, ready to drop into another
+project (see `SKILL.md`'s "Installing this skill into another project").
