@@ -18,6 +18,12 @@ function validateParty(party: Party | undefined, role: string): void {
   requireString(party.name, `${role}.name`);
   requireString(party.electronicAddress?.value, `${role}.electronicAddress.value`);
   requireString(party.electronicAddress?.scheme, `${role}.electronicAddress.scheme`);
+  const { value, scheme } = party.electronicAddress ?? {};
+  if (typeof value === "string" && typeof scheme === "string" && value.startsWith(`${scheme}:`)) {
+    throw new InvoiceInputError(
+      `${role}.electronicAddress.value must be a bare identifier, not prefixed with its own scheme ("${scheme}:") — the scheme already has its own field`,
+    );
+  }
   requireString(party.address?.city, `${role}.address.city`);
   requireString(party.address?.countryCode, `${role}.address.countryCode`);
 }
