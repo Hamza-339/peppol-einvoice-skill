@@ -147,6 +147,14 @@ describe("build (minimal Invoice -> UBL 2.1 XML)", () => {
       expect(() => build(input)).toThrow(InvoiceInputError);
       expect(() => build(input)).toThrow(/buyerReference|orderReference/);
     });
+
+    it("throws when electronicAddress.value duplicates its own scheme as a prefix", () => {
+      const input = minimalInvoice();
+      input.seller.electronicAddress = { value: "0192:seller-test", scheme: "0192" };
+
+      expect(() => build(input)).toThrow(InvoiceInputError);
+      expect(() => build(input)).toThrow(/electronicAddress\.value/);
+    });
   });
 
   describe("buyer/order reference (#17 — required by the official rule set)", () => {

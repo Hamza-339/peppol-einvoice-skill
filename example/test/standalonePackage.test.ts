@@ -42,6 +42,13 @@ function backtickPathMentions(text: string): string[] {
   return mentions;
 }
 
+/** `npm run <script>` mentions in prose — the script name, not the whole phrase. */
+function npmRunMentions(text: string): string[] {
+  const names: string[] = [];
+  for (const m of text.matchAll(/\bnpm run ([\w:-]+)/g)) names.push(m[1]!);
+  return names;
+}
+
 function isExternal(target: string): boolean {
   return /^(https?:|mailto:)/.test(target) || target.startsWith("#");
 }
@@ -112,6 +119,27 @@ describe("standalone skill package", () => {
         const existsWithTsExt = existsSync(`${resolved}.ts`);
         if (!existsAsIs && !existsWithTsExt) {
           violations.push(`${relative(outDir, file)}: "${target}" does not exist in the package`);
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("has no `npm run <script>` mention pointing at a script the copied package doesn't have", () => {
+    const scripts = Object.keys(
+      (JSON.parse(readFileSync(join(outDir, "example", "package.json"), "utf8")) as { scripts?: Record<string, string> })
+        .scripts ?? {},
+    );
+    const violations: string[] = [];
+
+    for (const file of listFiles(outDir).filter((f) => f.endsWith(".md"))) {
+      const text = readFileSync(file, "utf8");
+      for (const script of npmRunMentions(text)) {
+        if (!scripts.includes(script)) {
+          violations.push(
+            `${relative(outDir, file)}: "npm run ${script}" has no matching script in the copied example/package.json`,
+          );
         }
       }
     }
