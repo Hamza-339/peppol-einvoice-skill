@@ -1,5 +1,7 @@
 # peppol-einvoice-skill
 
+Available free on Agensi: https://www.agensi.io/skills/peppol-e-invoice-builder-for-node-js
+
 An agent skill for EU e-invoice (Peppol) builder for Node.js — see `CLAUDE.md` for how this repo is organized.
 
 ## Development setup
